@@ -1,9 +1,8 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { Plus, Image as ImageIcon, Sparkles, Upload, Search, ChevronLeft, ChevronRight, Globe, Lock, LogOut, User, Key, X, Wand2 } from 'lucide-react';
+import { Plus, Image as ImageIcon, Sparkles, Upload, Search, ChevronLeft, ChevronRight, Globe, Lock, LogOut, User, Key, X } from 'lucide-react';
 import { INITIAL_PHOTOS, THEMES } from './constants';
 import { Photo } from './types';
 import PhotoModal from './components/PhotoModal';
-import ImageGeneratorModal from './components/ImageGeneratorModal';
 
 const CATEGORIES = ['All', 'Poster', 'Profil', 'Pasangan'];
 const ITEMS_PER_PAGE = 100;
@@ -40,8 +39,7 @@ const TRANSLATIONS = {
     cancel: 'Batal',
     wrongCreds: 'Username atau Password salah!',
     loginSuccess: 'Login berhasil sebagai Admin!',
-    onlyAdmin: 'Hanya admin yang bisa upload',
-    imgGenerator: 'Img Generator'
+    onlyAdmin: 'Hanya admin yang bisa upload'
   },
   en: {
     subtitle: 'by Kilau AI',
@@ -72,15 +70,15 @@ const TRANSLATIONS = {
     cancel: 'Cancel',
     wrongCreds: 'Wrong Username or Password!',
     loginSuccess: 'Logged in as Admin!',
-    onlyAdmin: 'Only admin can upload',
-    imgGenerator: 'Img Generator'
+    onlyAdmin: 'Only admin can upload'
   }
 };
 
 const App: React.FC = () => {
   // Initialize from localStorage or fallback to constants
+  // Changed key to 'aesthetic_photos_v2' to force load new 1000 items
   const [photos, setPhotos] = useState<Photo[]>(() => {
-    const saved = localStorage.getItem('aesthetic_photos');
+    const saved = localStorage.getItem('aesthetic_photos_v2');
     return saved ? JSON.parse(saved) : INITIAL_PHOTOS;
   });
 
@@ -97,7 +95,6 @@ const App: React.FC = () => {
   
   const [selectedPhoto, setSelectedPhoto] = useState<Photo | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isGeneratorOpen, setIsGeneratorOpen] = useState(false);
   
   // Search and Filter State
   const [searchQuery, setSearchQuery] = useState('');
@@ -110,7 +107,7 @@ const App: React.FC = () => {
 
   // Persistence: Save to localStorage whenever photos change
   useEffect(() => {
-    localStorage.setItem('aesthetic_photos', JSON.stringify(photos));
+    localStorage.setItem('aesthetic_photos_v2', JSON.stringify(photos));
   }, [photos]);
 
   // Handle saving edits from the modal
@@ -281,7 +278,7 @@ const App: React.FC = () => {
 
           {/* Bottom Row: Search & Filters */}
           <div className="flex flex-col md:flex-row gap-4 justify-between items-center">
-            {/* Search Bar & Generator Button */}
+            {/* Search Bar */}
             <div className="w-full md:w-96 flex gap-2">
               <div className="relative flex-1 group">
                 <input 
@@ -293,13 +290,6 @@ const App: React.FC = () => {
                 />
                 <Search className={`absolute left-3 top-1/2 -translate-y-1/2 opacity-50 text-black`} size={18} />
               </div>
-              <button 
-                onClick={() => setIsGeneratorOpen(true)}
-                className={`flex items-center gap-1.5 px-3 py-2 text-xs font-bold whitespace-nowrap bg-indigo-500 text-white border-2 border-black rounded-lg shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] hover:bg-indigo-600 transition-transform active:scale-95`}
-              >
-                <Wand2 size={16} />
-                <span className="hidden sm:inline">{t.imgGenerator}</span>
-              </button>
             </div>
 
             {/* Categories */}
@@ -351,11 +341,13 @@ const App: React.FC = () => {
               `}
             >
               {/* Image Container */}
-              <div className="relative aspect-square overflow-hidden bg-gray-200">
+              <div className="relative aspect-square overflow-hidden bg-gray-200 select-none">
                 <img 
                   src={photo.url} 
                   alt={photo.title}
                   loading="lazy"
+                  draggable={isAdmin}
+                  onContextMenu={(e) => !isAdmin && e.preventDefault()}
                   className={`
                     w-full h-full object-cover transition-transform duration-700 
                     group-hover:scale-110 border-b-2 border-black
@@ -502,13 +494,6 @@ const App: React.FC = () => {
         themeConfig={themeConfig}
         lang={lang}
         isAdmin={isAdmin}
-      />
-
-      <ImageGeneratorModal 
-        isOpen={isGeneratorOpen}
-        onClose={() => setIsGeneratorOpen(false)}
-        themeConfig={themeConfig}
-        lang={lang}
       />
     </div>
   );

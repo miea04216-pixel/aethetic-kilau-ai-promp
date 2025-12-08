@@ -4,8 +4,8 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig(({ mode }) => {
     const env = loadEnv(mode, '.', '');
-    // User provided key
-    const apiKey = "AIzaSyBseOk501igpPqff3-w9ytcd_ivPFSxySw";
+    // User provided key - trimmed for safety
+    const apiKey = "AIzaSyBseOk501igpPqff3-w9ytcd_ivPFSxySw".trim();
     
     return {
       server: {

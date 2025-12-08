@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Sparkles, Download, AlertCircle, Key, Loader2, Image as ImageIcon, Upload, Trash2 } from 'lucide-react';
-import { GoogleGenAI } from "@google/genai";
+import { X, Sparkles, Download, AlertCircle, Loader2, Image as ImageIcon, Upload, Trash2, Zap, Crown } from 'lucide-react';
+import { GoogleGenAI, Part } from "@google/genai";
 import { ThemeConfig } from '../types';
 
 interface ImageGeneratorModalProps {
@@ -10,25 +10,29 @@ interface ImageGeneratorModalProps {
   lang: 'id' | 'en';
 }
 
+type ModelType = 'pro' | 'standard';
+
 const ImageGeneratorModal: React.FC<ImageGeneratorModalProps> = ({ isOpen, onClose, themeConfig, lang }) => {
   const [prompt, setPrompt] = useState('');
+  const [modelType, setModelType] = useState<ModelType>('pro');
   const [aspectRatio, setAspectRatio] = useState('1:1');
   const [imageSize, setImageSize] = useState('1K');
   const [isLoading, setIsLoading] = useState(false);
   const [generatedImage, setGeneratedImage] = useState<string | null>(null);
-  const [referenceImage, setReferenceImage] = useState<string | null>(null);
+  const [referenceImage, setReferenceImage] = useState<string | null>(null); // Data URL
   const [referenceMimeType, setReferenceMimeType] = useState<string>('image/png');
   const [error, setError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const t = {
     title: lang === 'id' ? 'AI Image Generator' : 'AI Image Generator',
-    subtitle: lang === 'id' ? 'Buat atau edit gambar dengan Nano Banana Pro (Gemini 3 Pro)' : 'Create or edit images with Nano Banana Pro (Gemini 3 Pro)',
+    subtitle: lang === 'id' ? 'Buat gambar dengan AI. Gunakan Standard untuk gratis/cepat, Pro untuk kualitas tinggi.' : 'Create AI images. Use Standard for free/fast, Pro for high quality.',
     promptLabel: lang === 'id' ? 'Deskripsi Gambar (Prompt)' : 'Image Description (Prompt)',
     promptPlaceholder: lang === 'id' ? 'Ceritakan gambar yang ingin Anda buat...' : 'Describe the image you want to create...',
     refImageLabel: lang === 'id' ? 'Gambar Referensi (Img2Img)' : 'Reference Image (Img2Img)',
     refImagePlaceholder: lang === 'id' ? 'Klik untuk upload gambar referensi' : 'Click to upload reference image',
     settings: lang === 'id' ? 'Pengaturan' : 'Settings',
+    model: lang === 'id' ? 'Model AI' : 'AI Model',
     ratio: lang === 'id' ? 'Rasio Aspek' : 'Aspect Ratio',
     size: lang === 'id' ? 'Resolusi' : 'Resolution',
     generate: lang === 'id' ? 'Generate Gambar' : 'Generate Image',
@@ -36,7 +40,11 @@ const ImageGeneratorModal: React.FC<ImageGeneratorModalProps> = ({ isOpen, onClo
     close: lang === 'id' ? 'Tutup' : 'Close',
     error: lang === 'id' ? 'Terjadi kesalahan' : 'An error occurred',
     generating: lang === 'id' ? 'Sedang memproses...' : 'Processing...',
-    removeImage: lang === 'id' ? 'Hapus Gambar' : 'Remove Image'
+    removeImage: lang === 'id' ? 'Hapus Gambar' : 'Remove Image',
+    requiredPrompt: lang === 'id' ? 'Prompt harus diisi' : 'Prompt is required',
+    sizeNotSupported: lang === 'id' ? 'Resolusi hanya untuk Pro' : 'Resolution for Pro only',
+    stdModel: 'Standard (Flash)',
+    proModel: 'Pro (High Quality)'
   };
 
   // Reset state when closed
@@ -44,17 +52,21 @@ const ImageGeneratorModal: React.FC<ImageGeneratorModalProps> = ({ isOpen, onClo
     if (!isOpen) {
       setGeneratedImage(null);
       setError(null);
-      // Optional: keep prompt and ref image or clear them
     }
   }, [isOpen]);
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
+      if (file.size > 5 * 1024 * 1024) { // 5MB limit check
+          setError(lang === 'id' ? 'Ukuran gambar terlalu besar (Maks 5MB)' : 'Image too large (Max 5MB)');
+          return;
+      }
       const reader = new FileReader();
       reader.onloadend = () => {
         setReferenceImage(reader.result as string);
         setReferenceMimeType(file.type);
+        setError(null);
       };
       reader.readAsDataURL(file);
     }
@@ -67,8 +79,8 @@ const ImageGeneratorModal: React.FC<ImageGeneratorModalProps> = ({ isOpen, onClo
   };
 
   const handleGenerate = async () => {
-    if (!prompt.trim() && !referenceImage) {
-        setError(lang === 'id' ? 'Mohon isi prompt atau upload gambar.' : 'Please enter a prompt or upload an image.');
+    if (!prompt.trim()) {
+        setError(t.requiredPrompt);
         return;
     }
 
@@ -77,45 +89,59 @@ const ImageGeneratorModal: React.FC<ImageGeneratorModalProps> = ({ isOpen, onClo
     setGeneratedImage(null);
 
     try {
-      // Initialize with the provided API key
-      const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
-      
-      const parts: any[] = [];
+      const apiKey = process.env.API_KEY;
+      if (!apiKey) throw new Error("API Key not found");
 
-      // Add reference image if present (Img2Img)
+      const ai = new GoogleGenAI({ apiKey });
+      
+      const parts: Part[] = [];
+
+      // Img2Img: Add reference image first
       if (referenceImage) {
-        // Extract base64 data (remove "data:image/xyz;base64,")
+        // Extract raw base64 data (remove "data:image/xyz;base64,")
         const base64Data = referenceImage.split(',')[1];
-        parts.push({
-            inlineData: {
-                mimeType: referenceMimeType,
-                data: base64Data
-            }
-        });
+        if (base64Data) {
+            parts.push({
+                inlineData: {
+                    mimeType: referenceMimeType,
+                    data: base64Data
+                }
+            });
+        }
       }
 
       // Add text prompt
-      if (prompt.trim()) {
-        parts.push({ text: prompt });
+      parts.push({ text: prompt });
+
+      // Determine Model and Config
+      // Pro: gemini-3-pro-image-preview (supports imageSize)
+      // Standard: gemini-2.5-flash-image (does NOT support imageSize)
+      const modelName = modelType === 'pro' ? 'gemini-3-pro-image-preview' : 'gemini-2.5-flash-image';
+      
+      const imageConfig: any = {
+        aspectRatio: aspectRatio as any,
+      };
+
+      if (modelType === 'pro') {
+        imageConfig.imageSize = imageSize as any;
       }
 
+      // Call the model
       const response = await ai.models.generateContent({
-        model: 'gemini-3-pro-image-preview',
+        model: modelName,
         contents: {
           parts: parts
         },
         config: {
-          imageConfig: {
-            aspectRatio: aspectRatio as any,
-            imageSize: imageSize as any,
-          }
+          imageConfig: imageConfig
         }
       });
 
+      // Extract the image from response
       let foundImage = false;
-      if (response.candidates && response.candidates[0].content.parts) {
+      if (response.candidates && response.candidates[0].content && response.candidates[0].content.parts) {
         for (const part of response.candidates[0].content.parts) {
-          if (part.inlineData) {
+          if (part.inlineData && part.inlineData.data) {
             const base64EncodeString = part.inlineData.data;
             const imageUrl = `data:image/png;base64,${base64EncodeString}`;
             setGeneratedImage(imageUrl);
@@ -126,12 +152,27 @@ const ImageGeneratorModal: React.FC<ImageGeneratorModalProps> = ({ isOpen, onClo
       }
 
       if (!foundImage) {
-        throw new Error("No image data found in response. The model might have returned text only.");
+        // If no image, maybe we got text describing why
+        const textPart = response.candidates?.[0]?.content?.parts?.find(p => p.text);
+        if (textPart && textPart.text) {
+             throw new Error(textPart.text);
+        }
+        throw new Error("No image data found in response. Try a different prompt.");
       }
 
     } catch (err: any) {
-      console.error(err);
-      setError(err.message || t.error);
+      console.error("Generator Error:", err);
+      // Clean up error message
+      let msg = err.message || t.error;
+      
+      if (msg.includes("403")) {
+        msg = lang === 'id' 
+          ? `Akses Ditolak. API Key Anda mungkin tidak mendukung model ${modelType === 'pro' ? 'Pro' : 'ini'}. Coba ganti ke model Standard.` 
+          : `Access Denied. Your API Key might not support the ${modelType === 'pro' ? 'Pro' : 'current'} model. Try switching to Standard.`;
+      }
+      if (msg.includes("404")) msg = "Model not found or API Key invalid.";
+      
+      setError(msg);
     } finally {
       setIsLoading(false);
     }
@@ -141,7 +182,7 @@ const ImageGeneratorModal: React.FC<ImageGeneratorModalProps> = ({ isOpen, onClo
     if (generatedImage) {
       const link = document.createElement('a');
       link.href = generatedImage;
-      link.download = `kilau-ai-generated-${Date.now()}.png`;
+      link.download = `kilau-ai-${Date.now()}.png`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -175,8 +216,7 @@ const ImageGeneratorModal: React.FC<ImageGeneratorModalProps> = ({ isOpen, onClo
                 {/* Prompt Input */}
                 <div className="space-y-2">
                     <label className="text-xs font-bold uppercase opacity-70 flex items-center gap-1">
-                        {t.promptLabel}
-                        {referenceImage && <span className="text-cartoon-accent font-extrabold ml-1 text-[10px] border border-cartoon-accent px-1 rounded">+ IMG</span>}
+                        {t.promptLabel} <span className="text-red-500">*</span>
                     </label>
                     <textarea
                         value={prompt}
@@ -188,7 +228,10 @@ const ImageGeneratorModal: React.FC<ImageGeneratorModalProps> = ({ isOpen, onClo
 
                 {/* Reference Image Input (Img2Img) */}
                 <div className="space-y-2">
-                     <label className="text-xs font-bold uppercase opacity-70">{t.refImageLabel}</label>
+                     <label className="text-xs font-bold uppercase opacity-70 flex items-center justify-between">
+                        {t.refImageLabel}
+                        {referenceImage && <span className="text-[10px] text-green-600 font-bold bg-green-100 px-2 py-0.5 rounded-full">Ready</span>}
+                     </label>
                      <div 
                         onClick={() => fileInputRef.current?.click()}
                         className={`
@@ -207,12 +250,12 @@ const ImageGeneratorModal: React.FC<ImageGeneratorModalProps> = ({ isOpen, onClo
                         />
                         
                         {referenceImage ? (
-                            <div className="relative w-full h-full group">
-                                <img src={referenceImage} alt="Reference" className="w-full h-full object-cover opacity-80" />
+                            <div className="relative w-full h-full group bg-gray-100">
+                                <img src={referenceImage} alt="Reference" className="w-full h-full object-contain p-2 opacity-80" />
                                 <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity">
                                     <button 
                                         onClick={clearReferenceImage}
-                                        className="bg-red-500 text-white p-2 rounded-full border-2 border-white hover:scale-110 transition-transform"
+                                        className="bg-red-500 text-white p-2 rounded-full border-2 border-white hover:scale-110 transition-transform shadow-md"
                                         title={t.removeImage}
                                     >
                                         <Trash2 size={16} />
@@ -230,6 +273,25 @@ const ImageGeneratorModal: React.FC<ImageGeneratorModalProps> = ({ isOpen, onClo
 
                 {/* Settings Grid */}
                 <div className="grid grid-cols-2 gap-4">
+                    {/* Model Selection */}
+                    <div className="col-span-2 space-y-1">
+                        <label className="text-[10px] font-bold uppercase opacity-70 block">{t.model}</label>
+                        <div className="flex gap-2">
+                           <button 
+                             onClick={() => setModelType('standard')}
+                             className={`flex-1 p-2 border-2 rounded-lg text-xs font-bold flex items-center justify-center gap-2 transition-all ${modelType === 'standard' ? 'bg-black text-white border-black' : 'bg-white text-gray-500 border-gray-200'}`}
+                           >
+                             <Zap size={14} /> {t.stdModel}
+                           </button>
+                           <button 
+                             onClick={() => setModelType('pro')}
+                             className={`flex-1 p-2 border-2 rounded-lg text-xs font-bold flex items-center justify-center gap-2 transition-all ${modelType === 'pro' ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white border-transparent' : 'bg-white text-gray-500 border-gray-200'}`}
+                           >
+                             <Crown size={14} /> {t.proModel}
+                           </button>
+                        </div>
+                    </div>
+
                     <div className="space-y-1">
                         <label className="text-[10px] font-bold uppercase opacity-70 block">{t.ratio}</label>
                         <select 
@@ -245,11 +307,15 @@ const ImageGeneratorModal: React.FC<ImageGeneratorModalProps> = ({ isOpen, onClo
                         </select>
                     </div>
                     <div className="space-y-1">
-                        <label className="text-[10px] font-bold uppercase opacity-70 block">{t.size}</label>
+                        <label className="text-[10px] font-bold uppercase opacity-70 block">
+                            {t.size}
+                            {modelType === 'standard' && <span className="text-[8px] text-red-500 ml-1">({t.sizeNotSupported})</span>}
+                        </label>
                         <select 
                             value={imageSize}
                             onChange={(e) => setImageSize(e.target.value)}
-                            className={`w-full p-2 bg-white ${themeConfig.borderClass} outline-none cursor-pointer text-sm`}
+                            disabled={modelType === 'standard'}
+                            className={`w-full p-2 bg-white ${themeConfig.borderClass} outline-none cursor-pointer text-sm ${modelType === 'standard' ? 'opacity-50 cursor-not-allowed bg-gray-100' : ''}`}
                         >
                             <option value="1K">Standard (1K)</option>
                             <option value="2K">High Res (2K)</option>
@@ -262,7 +328,7 @@ const ImageGeneratorModal: React.FC<ImageGeneratorModalProps> = ({ isOpen, onClo
                 {error && (
                     <div className="p-3 bg-red-100 border-2 border-red-500 rounded-lg text-red-700 flex items-start gap-2 text-xs">
                         <AlertCircle size={14} className="mt-0.5 shrink-0" />
-                        <span>{error}</span>
+                        <span className="break-words">{error}</span>
                     </div>
                 )}
             </div>
@@ -271,7 +337,7 @@ const ImageGeneratorModal: React.FC<ImageGeneratorModalProps> = ({ isOpen, onClo
             <div className="p-4 border-t-2 border-black bg-gray-50">
                 <button
                     onClick={handleGenerate}
-                    disabled={isLoading || (!prompt.trim() && !referenceImage)}
+                    disabled={isLoading || !prompt.trim()}
                     className={`w-full py-3 text-base flex items-center justify-center gap-2 ${themeConfig.buttonClass} disabled:opacity-50 disabled:cursor-not-allowed`}
                 >
                     {isLoading ? (

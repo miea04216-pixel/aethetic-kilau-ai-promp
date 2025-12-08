@@ -1,73 +1,73 @@
 import { Photo, ThemeConfig, ThemeType } from './types';
 
-// Helper to generate photos with aesthetic dummy data
+// Templates for generating bulk data
+const TEMPLATES = [
+  {
+    url: 'https://images.unsplash.com/photo-1535498730771-e735b998cd64?w=800&q=80',
+    title: 'Cyberpunk Cityscape',
+    description: 'A futuristic city bathed in neon lights, rain slicked streets reflecting the vibrant colors of advertisements. High contrast, cinematic lighting.',
+    category: 'Poster'
+  },
+  {
+    url: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=800&q=80',
+    title: 'Pastel Dream Fashion',
+    description: 'Soft focus fashion portrait, pastel color palette, dreamy atmosphere, vintage film grain texture.',
+    category: 'Profil'
+  },
+  {
+    url: 'https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?w=800&q=80',
+    title: 'Romantic Sunset',
+    description: 'A couple standing on a hill overlooking a vast valley during golden hour. Warm tones, silhouette style, emotional atmosphere.',
+    category: 'Pasangan'
+  },
+  {
+    url: 'https://images.unsplash.com/photo-1492633423870-43d1cd2775eb?w=800&q=80',
+    title: 'Minimalist Portrait',
+    description: 'Clean studio background, sharp focus on facial features, monochrome styling with a single splash of red color.',
+    category: 'Profil'
+  },
+  {
+    url: 'https://images.unsplash.com/photo-1518020382113-a7e8fc38eac9?w=800&q=80',
+    title: 'Retro Gaming Station',
+    description: '90s style gaming setup, CRT monitor glow, scattered cartridges, lo-fi aesthetic.',
+    category: 'Poster'
+  },
+  {
+    url: 'https://images.unsplash.com/photo-1621600411688-4be1e07d5600?w=800&q=80',
+    title: 'Cozy Coffee Date',
+    description: 'Two latte art cups on a wooden table, rain on the window, warm indoor lighting, cozy sweater texture.',
+    category: 'Pasangan'
+  },
+  {
+    url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=800&q=80',
+    title: 'Abstract Face Art',
+    description: 'Artistic makeup, avant-garde style, geometric shapes painted on face, high fashion editorial look.',
+    category: 'Profil'
+  },
+  {
+    url: 'https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=800&q=80',
+    title: 'Vintage Movie Poster',
+    description: 'Old school horror movie poster style, distressed paper texture, bold typography, ominous shadow figure.',
+    category: 'Poster'
+  }
+];
+
+// Helper to generate 1000 photos
 const generatePhotos = (): Photo[] => {
-  const photos: Photo[] = [
-    {
-      id: '1',
-      url: 'https://images.unsplash.com/photo-1535498730771-e735b998cd64?w=800&q=80',
-      title: 'Cyberpunk Cityscape',
-      description: 'A futuristic city bathed in neon lights, rain slicked streets reflecting the vibrant colors of advertisements. High contrast, cinematic lighting.',
-      category: 'Poster',
-      dateAdded: new Date().toISOString()
-    },
-    {
-      id: '2',
-      url: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=800&q=80',
-      title: 'Pastel Dream Fashion',
-      description: 'Soft focus fashion portrait, pastel color palette, dreamy atmosphere, vintage film grain texture.',
-      category: 'Profil',
-      dateAdded: new Date().toISOString()
-    },
-    {
-      id: '3',
-      url: 'https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?w=800&q=80',
-      title: 'Romantic Sunset',
-      description: 'A couple standing on a hill overlooking a vast valley during golden hour. Warm tones, silhouette style, emotional atmosphere.',
-      category: 'Pasangan',
-      dateAdded: new Date().toISOString()
-    },
-    {
-      id: '4',
-      url: 'https://images.unsplash.com/photo-1492633423870-43d1cd2775eb?w=800&q=80',
-      title: 'Minimalist Portrait',
-      description: 'Clean studio background, sharp focus on facial features, monochrome styling with a single splash of red color.',
-      category: 'Profil',
-      dateAdded: new Date().toISOString()
-    },
-    {
-      id: '5',
-      url: 'https://images.unsplash.com/photo-1518020382113-a7e8fc38eac9?w=800&q=80',
-      title: 'Retro Gaming Station',
-      description: '90s style gaming setup, CRT monitor glow, scattered cartridges, lo-fi aesthetic.',
-      category: 'Poster',
-      dateAdded: new Date().toISOString()
-    },
-    {
-      id: '6',
-      url: 'https://images.unsplash.com/photo-1621600411688-4be1e07d5600?w=800&q=80',
-      title: 'Cozy Coffee Date',
-      description: 'Two latte art cups on a wooden table, rain on the window, warm indoor lighting, cozy sweater texture.',
-      category: 'Pasangan',
-      dateAdded: new Date().toISOString()
-    },
-    {
-      id: '7',
-      url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=800&q=80',
-      title: 'Abstract Face Art',
-      description: 'Artistic makeup, avant-garde style, geometric shapes painted on face, high fashion editorial look.',
-      category: 'Profil',
-      dateAdded: new Date().toISOString()
-    },
-    {
-      id: '8',
-      url: 'https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=800&q=80',
-      title: 'Vintage Movie Poster',
-      description: 'Old school horror movie poster style, distressed paper texture, bold typography, ominous shadow figure.',
-      category: 'Poster',
-      dateAdded: new Date().toISOString()
-    }
-  ];
+  const photos: Photo[] = [];
+  const TOTAL_PHOTOS = 1000;
+
+  for (let i = 0; i < TOTAL_PHOTOS; i++) {
+    const template = TEMPLATES[i % TEMPLATES.length];
+    photos.push({
+      id: (i + 1).toString(),
+      url: template.url, // In a real app, these would be unique URLs
+      title: `${template.title} #${i + 1}`,
+      description: template.description,
+      category: template.category,
+      dateAdded: new Date(Date.now() - Math.floor(Math.random() * 10000000000)).toISOString()
+    });
+  }
   return photos;
 };
 

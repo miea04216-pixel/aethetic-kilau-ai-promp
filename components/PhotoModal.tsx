@@ -70,11 +70,13 @@ const PhotoModal: React.FC<PhotoModalProps> = ({ photo, isOpen, onClose, onSave,
         </button>
 
         {/* Image Section */}
-        <div className="w-full md:w-1/2 bg-black flex items-center justify-center">
+        <div className="w-full md:w-1/2 bg-black flex items-center justify-center select-none">
           <img 
             src={photo.url} 
             alt={photo.title} 
             className="max-h-[50vh] md:max-h-[80vh] object-contain w-full"
+            onContextMenu={(e) => !isAdmin && e.preventDefault()}
+            draggable={isAdmin}
           />
         </div>
 
@@ -84,13 +86,15 @@ const PhotoModal: React.FC<PhotoModalProps> = ({ photo, isOpen, onClose, onSave,
             <h2 className="text-sm opacity-50 uppercase tracking-wider">{t.detailHeader}</h2>
             
             <div className="flex gap-2">
-              <button
-                onClick={handleDownload}
-                className={`flex items-center gap-2 px-3 py-1 text-xs ${themeConfig.borderClass} hover:bg-black hover:text-white transition-colors`}
-                title={t.download}
-              >
-                <Download size={14} />
-              </button>
+              {isAdmin && (
+                <button
+                  onClick={handleDownload}
+                  className={`flex items-center gap-2 px-3 py-1 text-xs ${themeConfig.borderClass} hover:bg-black hover:text-white transition-colors`}
+                  title={t.download}
+                >
+                  <Download size={14} />
+                </button>
+              )}
 
               {isAdmin && !isEditing && (
                 <button 
