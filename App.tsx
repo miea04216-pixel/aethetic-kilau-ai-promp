@@ -1,5 +1,6 @@
+
 import React, { useState, useMemo, useEffect } from 'react';
-import { Plus, Image as ImageIcon, Sparkles, Upload, Search, ChevronLeft, ChevronRight, Globe, Lock, LogOut, User, Key, X } from 'lucide-react';
+import { Plus, Image as ImageIcon, Sparkles, Upload, Search, ChevronLeft, ChevronRight, Globe, Lock, LogOut, User, Key, X, ArrowRight } from 'lucide-react';
 import { INITIAL_PHOTOS, THEMES } from './constants';
 import { Photo } from './types';
 import PhotoModal from './components/PhotoModal';
@@ -8,12 +9,12 @@ const CATEGORIES = ['All', 'Poster', 'Profil', 'Pasangan'];
 const ITEMS_PER_PAGE = 100;
 
 type Lang = 'id' | 'en';
+type ViewState = 'landing' | 'gallery';
 
 const TRANSLATIONS = {
   id: {
-    subtitle: 'by Kilau AI',
+    subtitle: 'by KILAUAI',
     upload: 'Upload Banyak',
-    generate: 'Generate AI',
     searchPlaceholder: 'Cari prompt...',
     showing: 'Menampilkan',
     of: 'dari',
@@ -27,7 +28,7 @@ const TRANSLATIONS = {
     view: 'Lihat',
     noDesc: 'Tanpa deskripsi',
     newWork: 'Karya Baru #AI',
-    autoDesc: 'Gambar ini ditambahkan secara otomatis oleh sistem Kilau AI. Klik untuk mengubah detail.',
+    autoDesc: 'Gambar ini ditambahkan secara otomatis oleh sistem KILAUAI. Klik untuk mengubah detail.',
     uploadNew: 'Upload Baru',
     uploadDesc: 'Foto diunggah dari perangkat lokal. Klik untuk menambahkan deskripsi.',
     adminLogin: 'Login',
@@ -39,12 +40,15 @@ const TRANSLATIONS = {
     cancel: 'Batal',
     wrongCreds: 'Username atau Password salah!',
     loginSuccess: 'Login berhasil sebagai Admin!',
-    onlyAdmin: 'Hanya admin yang bisa upload'
+    onlyAdmin: 'Hanya admin yang bisa upload',
+    heroSub: 'Kumpulan prompt berkualitas tinggi untuk inspirasi kreativitas Anda.',
+    ctaPrompt: '1000 PROMPT',
+    welcome: 'SELAMAT DATANG DI KILAU AI APP',
+    titleMain: 'KUMPULAN PROMPT'
   },
   en: {
-    subtitle: 'by Kilau AI',
+    subtitle: 'by KILAUAI',
     upload: 'Bulk Upload',
-    generate: 'Generate AI',
     searchPlaceholder: 'Search prompts...',
     showing: 'Showing',
     of: 'of',
@@ -58,7 +62,7 @@ const TRANSLATIONS = {
     view: 'View',
     noDesc: 'No description',
     newWork: 'New Work #AI',
-    autoDesc: 'This image was added automatically by Kilau AI. Click to edit details.',
+    autoDesc: 'This image was added automatically by KILAUAI. Click to edit details.',
     uploadNew: 'New Upload',
     uploadDesc: 'Photo uploaded from local device. Click to add description.',
     adminLogin: 'Login',
@@ -70,47 +74,40 @@ const TRANSLATIONS = {
     cancel: 'Cancel',
     wrongCreds: 'Wrong Username or Password!',
     loginSuccess: 'Logged in as Admin!',
-    onlyAdmin: 'Only admin can upload'
+    onlyAdmin: 'Only admin can upload',
+    heroSub: 'A collection of high-quality prompts for your creative inspiration.',
+    ctaPrompt: '1000 PROMPT',
+    welcome: 'WELCOME TO KILAU AI APP',
+    titleMain: 'PROMPT COLLECTION'
   }
 };
 
 const App: React.FC = () => {
-  // Initialize from localStorage or fallback to constants
-  // Changed key to 'aesthetic_photos_v2' to force load new 1000 items
+  const [view, setView] = useState<ViewState>('landing');
   const [photos, setPhotos] = useState<Photo[]>(() => {
-    const saved = localStorage.getItem('aesthetic_photos_v2');
+    const saved = localStorage.getItem('aesthetic_photos_v4');
     return saved ? JSON.parse(saved) : INITIAL_PHOTOS;
   });
 
   const [lang, setLang] = useState<Lang>('id');
   const [isAdmin, setIsAdmin] = useState(false);
-  
-  // Login State
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [usernameInput, setUsernameInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
   
-  // Enforce Cartoon theme (Purple Paper)
   const themeConfig = THEMES['cartoon'];
-  
   const [selectedPhoto, setSelectedPhoto] = useState<Photo | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  
-  // Search and Filter State
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
-
-  // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
 
   const t = TRANSLATIONS[lang];
 
-  // Persistence: Save to localStorage whenever photos change
   useEffect(() => {
-    localStorage.setItem('aesthetic_photos_v2', JSON.stringify(photos));
+    localStorage.setItem('aesthetic_photos_v4', JSON.stringify(photos));
   }, [photos]);
 
-  // Handle saving edits from the modal
   const handlePhotoUpdate = (updatedPhoto: Photo) => {
     setPhotos(prev => prev.map(p => p.id === updatedPhoto.id ? updatedPhoto : p));
     setSelectedPhoto(updatedPhoto);
@@ -121,9 +118,7 @@ const App: React.FC = () => {
     setIsModalOpen(true);
   };
 
-  const toggleLang = () => {
-    setLang(prev => prev === 'id' ? 'en' : 'id');
-  };
+  const toggleLang = () => setLang(prev => prev === 'id' ? 'en' : 'id');
 
   const handleLoginClick = () => {
     if (isAdmin) {
@@ -137,7 +132,6 @@ const App: React.FC = () => {
 
   const submitLogin = (e: React.FormEvent) => {
     e.preventDefault();
-    // Credential Check
     if (usernameInput === 'admin' && passwordInput === '@Hilo123') {
       setIsAdmin(true);
       setIsLoginModalOpen(false);
@@ -146,26 +140,6 @@ const App: React.FC = () => {
     }
   };
 
-  // Simulate adding a random photo from picsum
-  const handleAddRandom = () => {
-    if (!isAdmin) {
-      alert(t.onlyAdmin);
-      return;
-    }
-    const id = Math.floor(Math.random() * 1000) + 100;
-    const newPhoto: Photo = {
-      id: Date.now().toString(),
-      url: `https://picsum.photos/id/${id}/800/800`,
-      title: t.newWork,
-      description: t.autoDesc,
-      category: 'Poster',
-      dateAdded: new Date().toISOString()
-    };
-    setPhotos([newPhoto, ...photos]);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  // Handle file upload (Bulk)
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = event.target.files;
     if (files && files.length > 0) {
@@ -185,7 +159,6 @@ const App: React.FC = () => {
     }
   };
 
-  // Filter Logic
   const filteredPhotos = useMemo(() => {
     return photos.filter(photo => {
       const matchesSearch = photo.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
@@ -195,12 +168,10 @@ const App: React.FC = () => {
     });
   }, [photos, searchQuery, selectedCategory]);
 
-  // Reset to page 1 when filters change
   useEffect(() => {
     setCurrentPage(1);
   }, [searchQuery, selectedCategory]);
 
-  // Pagination Calculations
   const totalPages = Math.ceil(filteredPhotos.length / ITEMS_PER_PAGE);
   const paginatedPhotos = useMemo(() => {
     const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
@@ -221,6 +192,93 @@ const App: React.FC = () => {
     }
   };
 
+  if (view === 'landing') {
+    return (
+      <div className="min-h-screen bg-white text-black font-sans selection:bg-black selection:text-white flex flex-col overflow-hidden">
+        {/* Minimal Landing Nav */}
+        <nav className="max-w-7xl mx-auto w-full px-6 py-8 flex items-center justify-between relative z-10">
+          <div className="flex items-center gap-2">
+            <div className="p-2 bg-black text-white rounded-xl shadow-[4px_4px_0px_0px_rgba(126,34,206,1)]">
+              <Sparkles size={20} />
+            </div>
+            <span className="font-extrabold text-2xl tracking-tighter">KILAUAI TOOLS</span>
+          </div>
+          
+          <button onClick={toggleLang} className="text-sm font-bold opacity-50 hover:opacity-100 transition-opacity">
+            {lang.toUpperCase()}
+          </button>
+        </nav>
+
+        {/* Hero Section */}
+        <main className="flex-1 flex flex-col items-center justify-center text-center px-6 -mt-10 relative">
+          
+          {/* 3D Bubble Title Section */}
+          <div className="space-y-2 mb-10 animate-float">
+            <h2 className="text-lg md:text-xl font-black text-purple-700 tracking-[0.2em] uppercase">
+              {t.welcome}
+            </h2>
+            
+            <h1 
+              className="text-7xl md:text-9xl font-cartoon font-black leading-tight select-none"
+              style={{
+                textShadow: `
+                  0 1px 0 #cccccc,
+                  0 2px 0 #c5c5c5,
+                  0 3px 0 #bbbbbb,
+                  0 4px 0 #b1b1b1,
+                  0 5px 0 #aaaaaa,
+                  0 6px 1px rgba(0,0,0,.1),
+                  0 0 5px rgba(0,0,0,.1),
+                  0 1px 3px rgba(0,0,0,.3),
+                  0 3px 5px rgba(0,0,0,.2),
+                  0 5px 10px rgba(0,0,0,.25),
+                  0 10px 10px rgba(0,0,0,.2),
+                  0 20px 20px rgba(0,0,0,.15),
+                  6px 6px 0px rgba(126,34,206,1)
+                `
+              }}
+            >
+              {t.titleMain}
+            </h1>
+          </div>
+
+          <p className="max-w-md text-xl text-black/40 mb-12 font-medium leading-relaxed">
+            {t.heroSub}
+          </p>
+
+          <button 
+            onClick={() => setView('gallery')}
+            className="group relative bg-black text-white px-14 py-6 rounded-2xl text-2xl font-black flex items-center gap-4 hover:scale-105 active:scale-95 transition-all shadow-[8px_8px_0px_0px_rgba(126,34,206,1)] hover:shadow-[12px_12px_0px_0px_rgba(126,34,206,1)]"
+          >
+            {t.ctaPrompt}
+            <ArrowRight size={28} className="group-hover:translate-x-2 transition-transform" />
+          </button>
+
+          {/* Decorative Background Elements */}
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 -z-10 opacity-[0.03] pointer-events-none">
+             <Sparkles size={600} strokeWidth={0.5} className="rotate-12" />
+          </div>
+        </main>
+
+        {/* Simple Footer */}
+        <footer className="w-full px-6 py-12 flex flex-col items-center justify-center opacity-30 gap-2">
+          <p className="text-[10px] uppercase tracking-[0.3em] font-black">© 2025 KILAUAI TOOLS</p>
+          <div className="h-1 w-12 bg-black rounded-full"></div>
+        </footer>
+
+        <style>{`
+          @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-15px); }
+          }
+          .animate-float {
+            animation: float 6s ease-in-out infinite;
+          }
+        `}</style>
+      </div>
+    );
+  }
+
   return (
     <div className={`min-h-screen transition-colors duration-500 ${themeConfig.bgClass} ${themeConfig.textClass} ${themeConfig.fontClass}`}>
       
@@ -230,13 +288,13 @@ const App: React.FC = () => {
           
           {/* Top Row: Logo & Actions */}
           <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 cursor-pointer" onClick={() => setView('landing')}>
               <div className={`p-2 rounded-lg bg-cartoon-accent border-2 border-black text-white`}>
                 <Sparkles size={24} />
               </div>
               <div>
-                <h1 className="text-2xl md:text-3xl font-bold tracking-tighter">1000+ Aesthetic Prompt</h1>
-                <p className="text-xs opacity-60 tracking-widest uppercase">{t.subtitle}</p>
+                <h1 className="text-2xl md:text-3xl font-bold tracking-tighter uppercase leading-none">KILAUAI TOOLS</h1>
+                <p className="text-[10px] opacity-60 tracking-widest uppercase mt-0.5">{t.subtitle}</p>
               </div>
             </div>
 
@@ -258,27 +316,17 @@ const App: React.FC = () => {
               </button>
 
               {isAdmin && (
-                <>
-                  <label className={`cursor-pointer flex items-center gap-2 px-4 py-2 text-sm font-semibold transition-transform active:scale-95 ${themeConfig.buttonClass}`}>
-                    <Upload size={16} />
-                    <span className="hidden md:inline">{t.upload}</span>
-                    <input type="file" className="hidden" accept="image/*" multiple onChange={handleFileUpload} />
-                  </label>
-                  <button 
-                    onClick={handleAddRandom}
-                    className={`flex items-center gap-2 px-4 py-2 text-sm font-semibold transition-transform active:scale-95 ${themeConfig.buttonClass}`}
-                  >
-                    <Plus size={16} />
-                    <span className="hidden md:inline">{t.generate}</span>
-                  </button>
-                </>
+                <label className={`cursor-pointer flex items-center gap-2 px-4 py-2 text-sm font-semibold transition-transform active:scale-95 ${themeConfig.buttonClass}`}>
+                  <Upload size={16} />
+                  <span className="hidden md:inline">{t.upload}</span>
+                  <input type="file" className="hidden" accept="image/*" multiple onChange={handleFileUpload} />
+                </label>
               )}
             </div>
           </div>
 
           {/* Bottom Row: Search & Filters */}
           <div className="flex flex-col md:flex-row gap-4 justify-between items-center">
-            {/* Search Bar */}
             <div className="w-full md:w-96 flex gap-2">
               <div className="relative flex-1 group">
                 <input 
@@ -292,7 +340,6 @@ const App: React.FC = () => {
               </div>
             </div>
 
-            {/* Categories */}
             <div className="flex gap-2 overflow-x-auto pb-2 md:pb-0 w-full md:w-auto no-scrollbar">
               {CATEGORIES.map(cat => (
                 <button
@@ -319,7 +366,6 @@ const App: React.FC = () => {
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 py-8 pb-32">
         
-        {/* Statistics */}
         <div className="mb-8 flex flex-col items-center">
            <p className="text-sm opacity-60 mb-2">
              {t.showing} {filteredPhotos.length > 0 ? (currentPage - 1) * ITEMS_PER_PAGE + 1 : 0} - {Math.min(currentPage * ITEMS_PER_PAGE, filteredPhotos.length)} {t.of} {filteredPhotos.length} {t.foto}
@@ -329,7 +375,6 @@ const App: React.FC = () => {
            )}
         </div>
 
-        {/* Gallery Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 md:gap-8">
           {paginatedPhotos.map((photo) => (
             <div 
@@ -340,7 +385,6 @@ const App: React.FC = () => {
                 ${themeConfig.cardClass}
               `}
             >
-              {/* Image Container */}
               <div className="relative aspect-square overflow-hidden bg-gray-200 select-none">
                 <img 
                   src={photo.url} 
@@ -353,8 +397,6 @@ const App: React.FC = () => {
                     group-hover:scale-110 border-b-2 border-black
                   `}
                 />
-                
-                {/* Overlay on hover */}
                 <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                   <span className={`px-4 py-2 backdrop-blur-sm flex items-center gap-2 bg-cartoon-accent text-white border-2 border-black font-bold shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]`}>
                     <ImageIcon size={16} /> {t.view}
@@ -362,7 +404,6 @@ const App: React.FC = () => {
                 </div>
               </div>
 
-              {/* Card Footer */}
               <div className="p-4 flex-1 flex flex-col justify-between bg-purple-50">
                 <div>
                   <h3 className="font-bold truncate text-lg mb-1">{photo.title}</h3>
@@ -378,7 +419,6 @@ const App: React.FC = () => {
           ))}
         </div>
         
-        {/* Empty State */}
         {filteredPhotos.length === 0 && (
           <div className="text-center py-20 opacity-50 border-2 border-dashed border-current rounded-lg bg-white/50">
             <h3 className="text-xl font-bold">{t.emptyTitle}</h3>
@@ -394,7 +434,6 @@ const App: React.FC = () => {
           </div>
         )}
 
-        {/* Pagination Controls */}
         {filteredPhotos.length > 0 && (
           <div className="mt-12 flex justify-center items-center gap-6">
             <button
